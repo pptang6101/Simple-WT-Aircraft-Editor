@@ -1,0 +1,5 @@
+// Preconfigured WT Aircraft Editor inheritance wrapper for Su-35S.
+// Requires the user's installed game to contain the stock su_35s root and resources.
+// Replace the target placeholder with a unique custom model ID before saving.
+include "su_35s.blk"
+"@override:model":t = "{{TARGET_MODEL_ID}}"

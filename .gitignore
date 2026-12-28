@@ -1,0 +1,18 @@
+# Runtime/user-generated content — never commit
+/exports/
+/audit/
+/release/
+__pycache__/
+*.py[cod]
+*.log
+*.dmp
+*.mp4
+WT_Aircraft_Editor_*.zip
+.env
+.env.*
+
+# Local editor settings
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,8 @@
+{
+  "note": "Preconfigured inheritance wrappers only; they reference stock root configs installed by the user's game and contain no flight-model data or game assets.",
+  "roots": [
+    {"id": "f_15ex", "label": "F-15EX", "file": "roots/f_15ex.root.blk", "note": "继承库存 F-15EX 的飞控、系统、武器槽与预设"},
+    {"id": "j_35", "label": "J35", "file": "roots/j_35.root.blk", "note": "继承库存 J35 的飞控、系统、武器槽与预设"},
+    {"id": "su_35s", "label": "Su-35S", "file": "roots/su_35s.root.blk", "note": "继承库存 Su-35S 的飞控、系统、武器槽与预设"}
+  ]
+}

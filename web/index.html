@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>WT Aircraft Editor · 本地可视化挂点与飞控编辑器</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect rx='7' width='32' height='32' fill='%2354d7ff'/%3E%3Cpath d='M5 17 27 8l-8 17-4-7z' fill='%230b1020'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./style.css" />
+  <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><div class="brandmark">W</div><div><b>WT Aircraft Editor</b><small>战争雷霆本地自定义机 · 可视化挂点 / 特效 / 飞控编辑器</small></div></div>
+    <div class="top-actions"><span class="pill local">LOCAL ONLY · 127.0.0.1</span><span class="pill">BLANK MODEL · BUNDLED BASE MISSION</span><span class="pill">MIT Open Source</span></div>
+  </header>
+  <main class="layout">
+    <aside class="sidebar">
+      <div class="wizardhead">
+        <div class="wizardtop"><b>制作向导</b><span id="wizardCount">步骤 1 / 13</span></div>
+        <select id="wizardSelect" aria-label="跳转到工作流步骤"></select>
+        <div class="wizardbar"><i id="wizardBar"></i></div>
+      </div>
+      <div id="wizardPages"></div>
+      <div class="wizardfoot"><button id="wizardPrev" class="btn ghost">← 上一步</button><button id="wizardNext" class="btn primary">下一步 →</button></div>
+      <details class="card workflow">
+        <summary>📌 先看这里：文件从哪来，放到哪里？</summary>
+        <ol>
+          <li><b>游戏资源只读：</b>「连接游戏根目录」只填你能看到 <code>aces.vromfs.bin</code> 的安装目录；飞机／飞控／挂载定义从本机解包缓存按需读入内存，不写入本编辑器，也不会带进发布包。</li>
+          <li><b>自定义模型源：</b>你的 <code>.blend</code>／<code>.glb</code> 留在原位置。点构建时浏览器上传的是运行时副本 <code>exports/builds/_sources/…</code>，不是修改原文件。想要完整材质，优先选已配置 Dagor 材质的 <code>.blend</code>。</li>
+          <li><b>保存进度：</b>「保存进度 TXT」只是浏览器下载的一份文字记录，用于备忘／继续，不会自动改写配置。</li>
+          <li><b>03 导出包是可选的备份：</b>「生成备份 ZIP（布局＋可选飞控候选）」写到 <code>exports/&lt;时间_名称&gt;/</code>，<u>不需要放进游戏或 CDK</u>。内置构建直接使用页面当前布局；只有你要手工接入外部 Blender 脚本时才取包里的 <code>emitter_layout.json</code>。若改过飞控，请到第 05 步点「应用飞控改动到当前自定义模型」；此可选 ZIP 里的 <code>candidate_game_overlay/…</code> 只是备份，不会自动生效。</li>
+          <li><b>让布局进模型（必需）：</b>在「04 生成 DAG」填好 Blender、Dag4Blend 路径与模型源，点构建 → 得到 <code>exports/builds/&lt;build_id&gt;/&lt;模型ID&gt;.lod00.dag</code>。模型源优先用已配置好材质的 <code>.blend</code>，并填其引用的 <code>.tga</code> 所在文件夹。</li>
+            <li><b>写入 CDK：</b>点「备份并写入 CDK」→ 已有同名目录就直接更新；没有同名目录时，先勾选「目标目录不存在时自动创建」再点，工具会在当前配置的 CDK 根目录下 <code>\develop\assets\gameres\aircrafts\&lt;模型ID&gt;\</code> 创建目录并写 <code>&lt;模型ID&gt;.lod00…03.dag</code>。CDK 可在游戏目录，也可在其它磁盘／目录，以连接时填写的路径为准。同时复制构建收集到的 .tga 贴图；旧 DAG、旧贴图、旧运行时包备份到 <code>exports/_deploy/…</code>。</li>
+          <li><b>还缺什么：</b><code>.tga</code> 用 .blend 时从你填的贴图来源目录自动收集；用 GLB 构建时会自动把内嵌 baseColor PNG／JPEG 转成 TGA 并绑定 Dagor 材质。<code>&lt;模型ID&gt;_dm.dag</code> 伤害／碰撞模型工具不会创建，新目录缺它只算视觉原型。新 ID 还必须有对应 <code>flightModels</code> 配置与任务里的飞机引用才能真正进游戏。</li>
+          <li><b>生成游戏包：</b>工具可启动 AssetViewer，但<span class="warn">必须由你在它的界面点击 Export GameRes</span>；有贴图并通过后它才可能写出 <code>.dxp.bin</code>，几何包写到 <code>&lt;游戏根目录&gt;\content\pkg_local\res\pkg_local_\&lt;模型ID&gt;.grp</code>。回工具点「检查 GameRes 是否更新」核对。</li>
+          <li><b>新模型 ID 还要配什么：</b>工具不会生成 <code>flightModels\&lt;模型ID&gt;.blk</code> 根配置或任务；你还需自备飞机根配置（最简单是 include 库存机配置并覆盖 <code>model</code>），任务里把玩家 <code>unit_class</code> 指向 <code>&lt;模型ID&gt;</code>。可在 CDK Mission Editor 用官方模板新建，或只在你本地复制已有测试任务修改；本包不分发任务。</li>
+          <li><b>验证：</b>重启游戏，只进离线单人任务（如 <code>&lt;游戏根目录&gt;\UserMissions\…</code>）检查导弹、尾焰与飞控。不要在线使用。</li>
+        </ol>
+      </details>
+
+      <section class="card welcomecard" id="welcomeCard">
+        <div class="cardtitle"><span>00</span> 开始之前：材料、工具与外部链接</div>
+        <p class="hint">这是导入模型前的准备页。第一次使用请先浏览本页；本编辑器只在你点击构建／保存时处理你选择的文件，不会自动下载或安装下面列出的第三方工具。</p>
+
+        <div class="introblock">
+          <b>① 接下来的编辑会用到什么</b>
+          <ul class="introlist">
+            <li><b>模型源：</b>自备的 <code>.glb</code> 或已配置 Dagor 材质的 <code>.blend</code>。这是你的外观网格，编辑器不会附带任何角色或飞机模型。</li>
+            <li><b>贴图：</b>GLB 的 baseColor PNG／JPEG 会自动提取为 <code>.tga</code>；<code>.blend</code> 请准备其引用的 TGA 所在文件夹。法线、金属度等复杂着色不自动重建。</li>
+            <li><b>Blender＋Dag4Blend：</b>用于把挂点／尾焰 helper 写入 DAG。已实测 Blender 4.2.0 与 5.4.0 Alpha，其他版本需搭配兼容的 Dag4Blend。安装后在本页准备好官方链接，第 07 步会用到其本机路径。</li>
+            <li><b>WarThunderCDK：</b>用官方 AssetViewer 将制作源编译为游戏的 <code>.grp</code> 与 <code>.dxp.bin</code>。CDK 是可选外部工具，可能位于游戏目录，也可能独立安装在其它的目录或磁盘；不随本编辑器分发。若不在默认位置，请在连接卡片单独填写 CDK 根目录；其导出需要你在窗口手动点击。</li>
+            <li><b>只读游戏数据：</b>连接游戏根目录后读取库存根配置、飞控与挂载预设；若本机没有解包缓存，可准备 WT Asset Explorer 导出树。数据只读，不会带进发布包。</li>
+            <li><b>试飞任务：</b>内置一个默认的 60 km 敌机／靶机试射场。玩家约 2000 m 空中出生，附近有 6 架可试射的靶机，8 架敌机位于约 60 km 外并会主动搜索、攻击玩家。它由单文件自包含，不依赖外部任务 imports。<b>可先用 DX11 排查兼容性，但 DX11 也不是不闪退的保证。</b>即使 <code>UserMissions</code> 为空，也可直接生成离线任务。</li>
+          </ul>
+        </div>
+
+        <div class="introblock">
+          <b>② 外部链接与工具入口（已预填，可改）</b>
+          <p class="hint">下列值出厂已填好，修改只保存在本浏览器。点「打开」会在新标签页访问；它们只是资料／下载入口，不会被执行。</p>
+          <div class="linkgrid">
+            <label>Blender 官方下载（LTS）<input class="extlink" id="linkBlender" value="https://www.blender.org/download/lts/" spellcheck="false"></label>
+            <button type="button" class="btn tiny open-ext" data-for="linkBlender">打开 ↗</button>
+            <label>Dag4Blend 官方 GitHub 文档<input class="extlink" id="linkDag4Blend" value="https://github.com/GaijinEntertainment/DagorEngine/tree/master/_docs/source/dagor-tools/addons/blender/dag4blend" spellcheck="false"></label>
+            <button type="button" class="btn tiny open-ext" data-for="linkDag4Blend">打开 ↗</button>
+            <label>WT Asset Explorer（GitHub）<input class="extlink" id="linkAssetExplorer" value="https://github.com/NotNekroz/wt-asset-explorer" spellcheck="false"></label>
+            <button type="button" class="btn tiny open-ext" data-for="linkAssetExplorer">打开 ↗</button>
+            <label>War Thunder Datamine（GitHub）<input class="extlink" id="linkDatamine" value="https://github.com/gszabi99/War-Thunder-Datamine" spellcheck="false"></label>
+            <button type="button" class="btn tiny open-ext" data-for="linkDatamine">打开 ↗</button>
+            <label>Datamine 飞控／根配置目录（GitHub）<input class="extlink" id="linkDatamineFM" value="https://github.com/gszabi99/War-Thunder-Datamine/tree/master/aces.vromfs.bin_u/gamedata/flightmodels" spellcheck="false"></label>
+            <button type="button" class="btn tiny open-ext" data-for="linkDatamineFM">打开 ↗</button>
+            <label>War Thunder CDK 版本与下载（官方 Wiki）<input class="extlink" id="linkCdk" value="https://wiki.warthunder.com/cdk_history" spellcheck="false"></label>
+            <button type="button" class="btn tiny open-ext" data-for="linkCdk">打开 ↗</button>
+            <label>WT Live 社区参考／模型（外部内容需自行判断）<input class="extlink" id="linkLive" value="https://live.warthunder.com/" spellcheck="false"></label>
+            <button type="button" class="btn tiny open-ext" data-for="linkLive">打开 ↗</button>
+          </div>
+          <div class="buttonrow"><button type="button" id="resetExternalLinks" class="btn ghost">恢复本页默认链接</button><button type="button" id="fillGithubExample" class="btn ghost">把 GitHub 配置示例填入根配置页</button></div>
+          <div id="linksStatus" class="hint"></div>
+        </div>
+
+        <div class="introblock">
+          <b>③ 推荐操作顺序</b>
+          <ol class="introsteps">
+            <li><b>01–03：</b>导入模型 → 连接游戏并读取库存机 → 生成／保存继承根配置，填写目标模型 ID。</li>
+            <li><b>04–05：</b>定位挂点与尾焰节点。改飞控数字只是编辑草稿；必须点「应用飞控改动到当前自定义模型」才会写入原生 BLK 调校飞模并绑定根配置，重启游戏才生效。不改飞控也能继续。</li>
+            <li><b>06–09：</b>用 Blender 构建视觉 DAG → 备份并写入 CDK → 准备碰撞 DM → 由 AssetViewer 导出 .grp／.dxp。</li>
+            <li><b>10：</b>进入「发布前自动检查」，核对根配置、DM、CDK 与运行时资源是否齐全；有失败项先回到对应步骤修复。</li>
+            <li><b>11：</b>用内置模板（或可选的本机模板）生成离线试飞任务，需要时再导出发布 ZIP；第 12 步的进度 TXT／可选外部备份包随时可用。</li>
+          </ol>
+        </div>
+        <p class="hint"><b>使用边界：</b>仅用于本地离线单机测试，请勿在线使用自建模型。自动 DM 是用于基础碰撞的近似代理，不等同精确伤害模型；如遇到闪退或资源加载问题，请先运行第 10 步自动检查。可优先用 DX11 做兼容性排查，但 DX11 下也记录过同签名闪退，不能保证稳定。</p>
+      </section>
+
+      <section class="card" id="connectCard">
+        <div class="cardtitle"><span>02</span> 连接游戏、读取载具与根配置</div>
+        <p class="hint">资源仅在连接后按需读取到内存，不复制进编辑器仓库或导出布局。首次需本机已有 WT Asset Explorer 的只读解包缓存。</p>
+        <div class="searchrow"><input id="gameDir" placeholder="粘贴你的 War Thunder 根目录（含 aces.vromfs.bin）" autocomplete="off" /><button id="connectBtn" class="btn small">连接</button></div>
+        <div id="gameStatus" class="hint mono">未连接</div>
+        <label class="rowline">WarThunderCDK 根目录（独立可选）<input id="cdkDir" placeholder="填含 assetviewer.cmd 的 CDK 根目录；留空只尝试 游戏根目录\WarThunderCDK" autocomplete="off" spellcheck="false"></label>
+        <div id="cdkStatus" class="hint">CDK 可独立安装在游戏目录之外。它与游戏根目录一起提交给连接接口，但互不要求同盘／同目录；留空只尝试 <code>游戏根目录\WarThunderCDK</code>。不安装 CDK 仍可读取游戏、编辑并保存根配置；部署到 CDK、写入 CDK 的 DM 和 AssetViewer 需要这里验证成功。</div>
+        <datalist id="modelIdOptions"></datalist>
+        <div class="connector">
+          <div class="searchrow"><select id="aircraftId" disabled><option value="">连接后选择库存载具…</option></select><button id="loadAircraftBtn" class="btn small" disabled>一次读取全部配置</button></div>
+          <datalist id="aircraftList"></datalist>
+          <div id="aircraftStatus" class="hint">连接后从下拉选一架库存机；一次读取根配置、飞模、控制器能力、全部挂载预设与发射器。</div>
+          <div id="vehicleProfile" class="profilebox">尚未读取载具配置档案。</div>
+          <label class="rowline">挂载预设 <select id="presetSelect" disabled><option>先读取飞机</option></select></label>
+          <div id="presetStatus" class="hint"></div>
+          <div class="buttonrow"><button id="addPresetNodes" class="btn ghost" disabled>导入该预设所需节点</button><button id="addAllNodes" class="btn ghost" disabled>导入整机全部发射器</button></div>
+        </div>
+
+
+      </section>
+
+      <section class="card rootcard" id="rootCard">
+        <div class="cardtitle"><span>根配置</span> 继承根配置／GitHub 导入</div>
+        <p class="hint"><b>根配置</b>决定飞机使用哪套飞控、系统与武器槽。下拉顶部预置 <b>F-15EX / J35 / Su-35S</b> 三个继承模板，下面也可选任意已读取库存机；只需把外观 model 指向自己的模型 ID。模板仍要求你本机存在对应库存根配置和资源包，不能凭空补齐。选定机型采用其飞控／武器预设，不能混填别机预设。</p>
+        <label class="rowline">继承来源 <select id="rootDonor" disabled><option value="">先连接游戏，加载库存机或预置模板…</option></select></label>
+        <label class="rowline">目标模型 ID <input id="rootTarget" list="modelIdOptions" placeholder="输入或选已有自定义模型 ID" autocomplete="off"></label>
+        <button id="rootTemplateBtn" class="btn ghost">生成继承模板到下方编辑框</button>
+        <textarea id="rootConfigText" class="roottext" rows="9" spellcheck="false" placeholder="这里显示／编辑候选根配置文本；不会自动写入游戏。"></textarea>
+        <div class="buttonrow"><button id="rootSaveBtn" class="btn ghost">备份并写入游戏根配置（随时可写）</button><button id="rootApplyModelBtn" class="btn ghost">把文本的 model 改为目标 ID</button></div>
+        <div id="rootConfigStatus" class="hint">未保存。根配置是纯文本入口，不依赖 .grp，可随时保存；没有 .grp 只会让游戏暂时无法显示外观，不会阻止写入。仅写唯一自定义模型 ID，拒绝覆盖库存根配置。</div>
+        <p class="hint"><b>写入时机说明：</b>根配置在构建／AssetViewer 之前或之后都能写入，两者互不等待。<code>.grp</code> 生成后再保存一次也可以；第 09 步导出完成后有同样的保存入口。</p>
+        <hr class="softline">
+        <p class="hint"><b>从 GitHub 下载指定配置文本：</b>仅允许 HTTPS 的 <code>github.com/.../blob/...</code> 或 <code>raw.githubusercontent.com</code>；下载为纯文本（≤2 MB），保存到本地运行时 <code>exports/root_configs/downloads/</code> 供预览和编辑，<b>不执行、不会自动安装或补齐资源包</b>。只有点击下载按钮时后端才通过可选依赖 <code>requests</code>（Apache-2.0）访问 GitHub；缺少它时此操作会提示安装，其它本地功能不受影响。GitHub 上的数据可能是 JSON／BLKX 或是别的游戏版本格式，不能保证能直接用于游戏；第三方配置的准确性与版权由你自行确认。</p>
+        <label class="rowline">GitHub 配置链接（预填 Datamine 示例，可换）<input id="githubRootUrl" value="https://github.com/gszabi99/War-Thunder-Datamine/blob/master/aces.vromfs.bin_u/gamedata/flightmodels/f_15ex.blkx" autocomplete="off" spellcheck="false"></label>
+        <button id="githubDownloadBtn" class="btn ghost">从 GitHub 下载到本地并载入编辑框</button>
+        <div id="githubStatus" class="hint"></div>
+      </section>
+
+      <section class="card" id="modelCard">
+        <div class="cardtitle"><span>01</span> 导入自定义模型（可选）</div>
+        <p class="hint">自包含 .glb 仅在浏览器本地解析，不上传。空白启动，不会自动载入任何人物或机型。</p>
+        <label class="filebtn">选择本地 GLB<input id="modelFile" type="file" accept=".glb,model/gltf-binary"></label>
+        <button id="clearModel" class="btn ghost">移除预览模型</button>
+        <div id="modelInfo" class="hint mono">未载入预览模型（仍可编辑节点）</div>
+        <details class="transformbox" open>
+          <summary>模型变换 · 仅影响预览显示，不写入布局</summary>
+          <div class="tgrid">
+            <label>缩放<input id="modelScale" type="number" min="0.001" max="10000" step="0.1" value="1"></label>
+            <label>位移 +X 前<input id="modelOffX" type="number" step="0.1" value="0"></label>
+            <label>位移 +Y 左<input id="modelOffY" type="number" step="0.1" value="0"></label>
+            <label>位移 +Z 上<input id="modelOffZ" type="number" step="0.1" value="0"></label>
+            <label>绕 X 前轴 °<input id="modelRotX" type="number" step="5" value="0"></label>
+            <label>绕 Y 左轴 °<input id="modelRotY" type="number" step="5" value="0"></label>
+            <label>绕 Z 上轴 °<input id="modelRotZ" type="number" step="5" value="0"></label>
+          </div>
+          <button id="resetModelTransform" class="btn ghost">重置模型变换</button>
+        </details>
+      </section>
+
+      <section class="card" id="refCard">
+        <div class="cardtitle"><span>可选参照</span> 游戏实机虚影参照</div>
+        <p class="hint">用 WT Asset Explorer 把当前游戏飞机导出为 GLB，再在这里载入为半透明参照。文件只进浏览器内存，不写入仓库或导出包。</p>
+        <label class="filebtn">选择参照飞机 GLB<input id="referenceFile" type="file" accept=".glb,model/gltf-binary"></label>
+        <div class="searchrow"><button id="findReferences" class="btn small" title="搜索 Documents\WT Exports">查找本机导出</button><select id="referenceCandidates" disabled><option>先查找</option></select></div>
+        <div class="rowline">透明度 <input id="referenceOpacity" type="range" min="0.03" max="0.8" step="0.01" value="0.18" style="flex:1"><span id="referenceOpacityText">18%</span></div>
+        <div class="buttonrow"><button id="toggleReference" class="btn ghost" disabled>隐藏参照</button><button id="clearReference" class="btn ghost" disabled>移除参照</button></div>
+        <div id="referenceInfo" class="hint mono">未载入参照模型</div>
+      </section>
+
+      <nav class="tabs">
+        <button class="tab active" data-tab="markers">挂点与特效 <kbd>1</kbd></button>
+        <button class="tab" data-tab="flight">飞控参数 <kbd>2</kbd></button>
+      </nav>
+
+      <section id="panel-markers" class="panel active">
+        <div class="panelhead"><div><small>EMITTER LAYOUT</small><h2>挂点与尾焰节点</h2></div><span id="markerCount" class="count">0</span></div>
+        <div id="markerLegend" class="legend"><span class="hint">暂无节点 · 加入挂载或特效节点后自动生成图例</span></div>
+        <div class="addrow"><select id="candidateSelect" disabled><option value="">连接并读取飞机后选择可用节点…</option></select><button id="addCandidate" class="btn small" disabled>＋ 加入所选</button></div>
+        <div class="buttonrow"><button id="addFlameNodes" class="btn ghost">＋ 尾焰/排气节点</button><button id="addMarker" class="btn ghost">＋ 自定义节点</button></div>
+        <div class="searchrow"><input id="markerSearch" placeholder="筛选当前布局的节点名" /></div>
+        <div class="hint">坐标：米 · +X 前 · +Y 左 · +Z 上（以你模型的坐标/原点为准）。右侧拖彩色球，或下方输入精确值。</div>
+        <div id="markerList" class="markerlist"><div class="empty">空白布局 · 连接游戏后导入预设节点，或点「＋ 新增节点」</div></div>
+        <div class="buttonrow"><button id="syncTwins" class="btn ghost">镜像 Y 到同名左右对</button><button id="clearLayout" class="btn ghost danger">清空全部节点</button></div>
+      </section>
+
+      <section id="panel-flight" class="panel">
+        <div class="panelhead"><div><small>FLIGHT MODEL OVERRIDE</small><h2>飞行参数</h2></div><span id="flightCount" class="count">0</span></div>
+        <div id="flightEmpty" class="empty">尚未读取飞机。连接游戏根目录并选择飞机后，这里会动态显示该机实际存在的可调标量。</div>
+        <p class="hint">基准来自当前所选飞机；只导出改动的字段，单位以游戏内部值为准。候选覆盖文件需自行离线测试。</p>
+        <div id="flightForm"></div>
+        <button id="resetFlight" class="btn ghost danger" style="display:none">全部恢复当前飞机基准</button>
+        <div class="flightapplybox">
+          <b>飞控改动怎样真正生效？</b>
+          <p class="hint"><strong>只改这里的数字不会影响游戏。</strong>视觉 DAG／AssetViewer 只处理外观、贴图和碰撞，完全不带飞控。必须点击下方按钮，编辑器才会生成原生 BLK 调校飞模，并在当前自定义模型根配置里写入指向它的 <code>@override:fmFile</code>。不会改库存飞机的飞模；应用后需重启游戏并重新进入离线任务。</p>
+          <p class="hint status-err"><b>飞控安全限制：</b>AfterburnerBoost、ThrottleBoost、RPMAfterburner 会直接影响加力／转速，已从编辑器移除；其余发动机、速度与燃油字段只允许在保守范围内调整。超限值会被后端拒绝；检测到已绑定的超界调校时，预检会提示恢复库存飞模。这些范围是稳定性护栏，不是官方性能上限。</p>
+          <div class="buttonrow"><button id="applyFlightBtn" class="btn primary">应用飞控改动到当前自定义模型</button><button id="restoreFlightBtn" class="btn ghost">恢复库存飞模（移除覆盖）</button></div>
+          <div id="flightApplyStatus" class="hint">尚未应用。请先读取库存基准、修改至少一个参数，并确保第 03 步自定义根配置已保存。</div>
+        </div>
+      </section>
+
+      <section class="card exportcard" id="exportCard">
+        <div class="cardtitle"><span>12</span> 导出备份／外部流程包 <small class="optionaltag">可选</small></div>
+        <p class="hint"><b>不是内置工作流的必需步骤。</b>下面的导出 ZIP 仅作为备份或给你的外部脚本使用；构建 DAG 直接使用页面当前状态，不需要先导出或重新上传它。<b>飞控参数的真正生效入口是第 05 步「应用飞控改动到当前自定义模型」</b>；这个可选 ZIP 不会把飞控写入游戏。</p>
+        <input id="exportName" value="aircraft_layout" maxlength="40" aria-label="导出名称" />
+        <button id="saveProgressBtn" class="btn ghost" title="将当前机型、模型变换、节点坐标、飞控差异、构建部署信息下载为 UTF-8 TXT">保存当前编辑进度 TXT</button>
+        <label class="filebtn importtxt">导入进度 TXT 还原…<input id="progressFile" type="file" accept=".txt,text/plain"></label>
+        <div id="progressStatus" class="hint">进度 TXT 可保存并恢复节点布局、模型变换、飞机 ID／预设、飞控草稿，以及 10 个碰撞盒的形状、生成几何、尺寸和中心位置。导入 TXT 后，碰撞盒草稿可继续用数字输入或 3D 手柄编辑；只有重新生成 DM 才会写入构建。容量范围内的内嵌 GLB 预览会自动还原，超限模型和大型实机参照需重新选择。</div>
+        <button id="exportBtn" class="btn ghost" style="width:100%;margin-top:6px">生成可选备份 ZIP（布局＋飞控候选）</button>
+        <div id="exportStatus" class="hint"></div>
+        <div id="exportLinks" class="links"></div>
+        <p class="hint">不会自动写入游戏、CDK 或编辑器目录。游戏飞机数据不会进入静态仓库。</p>
+        <details class="aftercare"><summary>如果我还是导出了 ZIP，它该放哪？</summary>
+          <ol>
+            <li>留在编辑器 <code>exports</code> 目录或你自己的备份文件夹即可。<b>不要整包解压到游戏根目录、不要放进 CDK。</b></li>
+            <li><code>emitter_layout.json</code> 是给外部装配脚本的纯数据；要应用挂点请用第 06 步「生成视觉 DAG」。飞控有单独的第 05 步真正应用按钮。</li>
+            <li><code>flight_overrides.json/.txt</code> 和 <code>candidate_game_overlay/…</code> 是可选的外部备份／参考材料，飞控候选以原生 BLK 文本保存。常规流程是在第 05 步点「应用飞控改动到当前自定义模型」，不需要手工合并这些文件。</li>
+            <li>如果只是用工具自动生成 DAG，此整包无需再上传到任何地方。</li>
+          </ol>
+        </details>
+      </section>
+
+      <section class="card buildcard" id="buildCard">
+        <div class="cardtitle"><span>06</span> 生成视觉 DAG</div>
+        <p class="hint"><b>把当前布局装配进模型：</b>调用本机 Blender 与已安装的 Dag4Blend，为模型添加隐藏 helper 节点并导出 DAG。已实测 Blender 4.2.0 与 5.4.0 Alpha；其他版本需使用与它兼容的 Dag4Blend 并自行验证。编辑器不随包分发 Blender 或 Dag4Blend。</p>
+        <div class="toolpaths">
+          <label>Blender 可执行文件<input id="blenderPath" placeholder="自动检测，或填写 …\blender.exe 完整路径" autocomplete="off" spellcheck="false"></label>
+          <label>Dag4Blend 脚本目录<input id="dagScriptsPath" placeholder="自动检测，或填写含 addons\dag4blend\__init__.py 的 scripts 目录" autocomplete="off" spellcheck="false"></label>
+          <div class="buttonrow"><button id="detectToolsBtn" class="btn ghost">自动检测本机 Blender / Dag4Blend</button><button id="forgetToolsBtn" class="btn ghost">忘掉已填路径</button></div>
+          <div id="toolsStatus" class="hint">填的是软件路径，不是你的模型文件；只保存在浏览器本机存储中。</div>
+        </div>
+        <label class="rowline">输出模型 ID <input id="buildModelId" list="modelIdOptions" placeholder="选已有自定义模型或输入新 ID" maxlength="60" autocomplete="off"></label>
+        <p class="hint">CDK 资产目录名、DAG 文件名和游戏运行时 .grp 名都使用这个 ID。已有同名目录可直接写入；新 ID 可在下面勾选自动创建目录（只建目录与自动收集到的贴图，不生成 DM）。</p>
+        <label class="filebtn">选择已准备好的模型源 .blend / .glb<input id="buildSourceFile" type="file" accept=".blend,.glb"></label>
+        <p class="hint">若留空且尚未选新文件，将使用当前在浏览器导入的 GLB（会带上当前模型变换）。<b>两种源都可用：</b>.blend 保留你已配置好的 Dagor 材质／外部 TGA；GLB 现在会自动解出内嵌 baseColor 图片转 TGA（RGBA），按 glTF 的 baseColorFactor、alphaMode=BLEND 透明与 doubleSided 生成并绑定 <code>dynamic_simple</code>／<code>dynamic_simple_transparent</code> 材质。<b>常见 PNG／JPEG baseColor 可走通</b>；法线、金属度、AO、卡通/PBR 着色器、glTF 扩展、外置 URI、KTX2 等不在简化材质支持内，会列为警告。</p>
+        <label class="rowline">贴图来源目录（.blend 用）<input id="textureSourceDir" placeholder="填写含材质引用 .tga 的本地文件夹路径" autocomplete="off"></label>
+        <p class="hint"><code>.tga</code> 是材质引用的贴图输入。用 <b>.blend</b> 时：工具读取材质 <code>dagormat.textures.tex0</code> 引用名并从上述目录收集；此栏留空会报告哪些 TGA 缺失。<b>用 .glb 时无需此栏</b>：工具先从 GLB 的 JSON／BIN 块读取内嵌 baseColor 图片，用 Pillow 转为 RGBA TGA 放到本次构建 <code>textures/</code>，再交给 Blender 写进 <code>tex0</code>。不嵌入文件的外部 URI、压缩 GPU 纹理与非 baseColor PBR 通道无法完整还原。</p>
+        <button id="buildBtn" class="btn primary big">用当前布局生成候选 LOD0 DAG</button>
+        <div id="buildStatus" class="hint"></div>
+        <pre id="buildLog" class="console"></pre>
+      </section>
+
+      <section class="card deploycard" id="deployCard">
+        <div class="cardtitle"><span>07</span> 备份并写入 CDK 工作树</div>
+        <p class="hint">先生成候选 DAG，再在这里把它写入 CDK 的现有模型目录。只写文件不等于游戏已经导出：CDK <code>.dag</code> 是制作源，运行时游戏还读 <code>.grp</code>。</p>
+        <ol class="hint">
+          <li>备份目标 CDK 目录现有 DAG、将被替换的 TGA 以及已有运行时包到编辑器 <code>exports/_deploy</code>。</li>
+          <li>把候选 DAG 写入 <code>lod00…03.dag</code>；复制本次构建收集／生成的 TGA。</li>
+          <li>新模型先勾选允许创建目录。脚本不会创建库存 ID，也不会自动创建 DM。</li>
+        </ol>
+        <div class="buttonrow"><button id="deployBtn" class="btn ghost" disabled>备份并写入 CDK 工作树</button></div>
+        <label class="checkline"><input id="allowCreateAssetDir" type="checkbox"> 目标目录不存在时允许在 <code>develop\assets\gameres\aircrafts\</code> 下自动创建 <code>&lt;模型ID&gt;</code></label>
+        <div id="deployStatus" class="hint"></div>
+        <pre id="deployLog" class="console"></pre>
+      </section>
+
+      <section class="card dmcard" id="dmCard">
+        <div class="cardtitle"><span>08</span> 准备碰撞 DM</div>
+        <p class="hint">视觉 DAG 不包含碰撞体。这里二选一：复用确认同源几何的已有 DM，或由当前构建源自动拟合一组标准代理部件。完成写入后到下一步让 AssetViewer 导出。<b>不要手工删除碰撞部件只留下 fuse_dm；原生游戏可能因此崩溃。</b></p>
+          <div class="dmreuse">
+            <b>缺失 DM／同源几何复用</b>
+            <p class="hint">若游戏报 <code>Cannot load '&lt;模型ID&gt;_collision'</code> 或“更新包未下载”，本机日志实际可能是缺少碰撞 DAG。可从已有 <code>_dm.dag</code> 的模型中选用与当前目标具备<b>同一原始网格和相同缩放／朝向／枢轴</b>的模板，编辑器复制其近似碰撞体到目标目录，无需手工找文件。</p>
+            <label class="rowline">已有 DM 模板 <select id="dmTemplate" disabled><option value="">先连接游戏并读取本机模板…</option></select></label>
+            <button id="refreshDmTemplatesBtn" class="btn ghost">刷新已有 DM 模型列表</button>
+            <label class="checkline"><input id="dmConfirmSame" type="checkbox"> 我已确认目标模型与该模板是同源网格／相同变换（或该碰撞盒确实适用于目标）。我理解这是复用近似碰撞，不是自动精确生成。</label>
+            <label class="checkline"><input id="dmOverwrite" type="checkbox"> 目标已有不同 DM 时，先备份到编辑器目录再替换</label>
+            <button id="reuseDmBtn" class="btn ghost">把所选模板 DM 复制到当前输出模型</button>
+            <div id="dmReuseStatus" class="hint">目标模型 ID 取上方「输出模型 ID」；复制后仍需 AssetViewer Export GameRes。</div>
+            <hr class="softline">
+            <b>自动生成基础碰撞代理（由本次构建源）</b>
+            <p class="hint">先在上方选好模型源并完成一次视觉 DAG 构建。工具读取该次 build 的 <code>staging.blend</code>，排除发射器标记后计算全部可见网格的真实包围范围，生成一个 <code>fuse_dm</code> 碰撞代理和四个官方命名的 <code>_Clip</code> 标记（根点固定在 [0,0,0]；左轮、右轮、中心轮为独立着地点），然后写入当前 CDK 目标模型目录。</p>
+            <div class="dmpvtools">
+              <button id="toggleDmPreviewBtn" class="btn ghost">隐藏碰撞范围预览</button>
+              <button id="loadDmPreviewBtn" class="btn ghost">读取本次构建的碰撞范围</button>
+              <div id="dmPreviewStatus" class="dmpvlegend">尚未生成／读取 DM 预览。生成后会显示 10 个碰撞代理范围与 L／R／C 着地点。</div>
+            </div>
+            <div class="dmsizebox">
+              <b>手动调整碰撞盒尺寸与位置（米；+X前 · +Y左 · +Z上）</b>
+              <p class="hint">读取或生成碰撞范围后，下方列出 10 个代理体的当前完整尺寸（X长／Y宽／Z高）与几何中心。修改数字会立即改变 3D 线框草稿；再点「从当前构建源自动生成基础 DM 并写入目标」（已有不同 DM 时勾选备份替换），草稿才写入 CDK。也可在右侧 3D 视口直接编辑：先点击任一线框选中（变白色并出现三轴箭头），<b>拖盒体</b>可在屏幕平面自由移动；拖红／绿／蓝圆锥手柄沿 X／Y／Z 单轴移动；拖各轴两侧的黄色小方块调整该轴尺寸。点「重置尺寸草稿」会回到上一次生成的实际几何；新形状／外扩倍率请先重置草稿再生成。</p>
+              <div id="dmSizeControls" class="dmsizes"></div>
+              <button id="resetDmSizesBtn" class="btn ghost">重置尺寸草稿</button>
+              <div id="dmSizeStatus" class="hint">尚无尺寸草稿。</div>
+            </div>
+            <p class="hint"><b>碰撞范围预览：</b>青色线框是引擎实际将用于碰撞的盒／椭球范围（不是精确伤害模型），橙蓝网格用于区分机身与其它代理。结合 L／R／C 拖球与下方的橙色最低面，可把 <code>_ClipLGear</code>／<code>_ClipRGear</code>／<code>_ClipCGear</code> 放到轮底附近。预览来自最近一次自动生成的 <code>dm_manifest.json</code>，不会改写 DAG；复用别人 DM 时没有可重建的几何信息，因此不显示其范围。</p>
+            <label class="rowline">碰撞形状 <select id="dmShape"><option value="box">贴合外包围的长方体 fuse_dm（推荐，可覆盖全部外形）</option><option value="ellipsoid">贴合外包围的椭球 fuse_dm</option><option value="sphere">以最大半尺寸为半径的球形 fuse_dm</option></select></label>
+            <label class="rowline">外扩倍率 <input id="dmMargin" type="number" min="0.5" max="2" step="0.01" value="1.03"></label>
+            <label class="checkline"><input id="dmShapeOverwrite" type="checkbox"> 目标已有不同的 _dm.dag 时，先备份到编辑器目录再替换</label>
+            <button id="generateDmBtn" class="btn ghost">从当前构建源自动生成基础 DM 并写入目标</button>
+            <div id="dmGenerateStatus" class="hint">依赖「06」最近一次构建（当前页面会话）。生成标准代理部件命名，不是精确伤害模型。</div>
+            <div class="touchdown">
+              <b>自定义着地点（接地 Clip）</b>
+              <p class="hint">坐标按编辑器显示坐标系：<b>+X 前、+Y 左、+Z 上，单位米</b>，是模型／飞模坐标，不是屏幕像素。官方要求 <code>_Clip</code> 在场景原点 [0,0,0]，不可移动；<code>_ClipLGear</code> 放左轮最低点、<code>_ClipRGear</code> 放右轮最低点、<code>_ClipCGear</code> 放前轮（或尾轮）最低点。自定义外观没有可见起落架时，可先把三个点设为打算接触地面的位置／腹部同一底面，再在游戏里微调。着地点过低或抬高都会造成提前触地或穿地。</p>
+              <p class="hint">先留空点一次生成可获得按包围盒计算的前三点建议值，并自动填回下面；修改数字后必须勾选上面的「目标已有不同 DM 时先备份再替换」再生成才会写新的 DM。更换模型几何后建议重新生成。仅改着地点不会自动重新导出运行时资源。</p>
+              <div class="clipgrid cliphead"><span></span><span>X</span><span>Y</span><span>Z</span></div>
+              <div class="clipgrid"><b>左轮 L</b><input id="clipLX" type="number" step="0.01" placeholder="自动"><input id="clipLY" type="number" step="0.01" placeholder="自动"><input id="clipLZ" type="number" step="0.01" placeholder="自动"></div>
+              <div class="clipgrid"><b>右轮 R</b><input id="clipRX" type="number" step="0.01" placeholder="自动"><input id="clipRY" type="number" step="0.01" placeholder="自动"><input id="clipRZ" type="number" step="0.01" placeholder="自动"></div>
+              <div class="clipgrid"><b>中心轮 C</b><input id="clipCX" type="number" step="0.01" placeholder="自动"><input id="clipCY" type="number" step="0.01" placeholder="自动"><input id="clipCZ" type="number" step="0.01" placeholder="自动"></div>
+              <button id="clearClipFieldsBtn" class="btn ghost">清空着地点，回到自动建议</button>
+              <div id="clipStatus" class="hint">留空 XYZ 第一次生成后，右侧视口会出现带 L／R／C 标签的可拖球，可直接拖动或在上面输入精确坐标。拖动仅改编辑值，仍需重新生成 DM 并 AssetViewer 导出才生效。</div>
+            </div>
+          </div>
+      </section>
+
+      <section class="card assetcard" id="assetCard">
+        <div class="cardtitle"><span>09</span> AssetViewer 导出游戏资源</div>
+        <p class="hint">最后一步制作由 AssetViewer 完成。先在编辑器中确认目标目录已有四个 <code>lod*.dag</code> 和 <code>_dm.dag</code>，再在 AssetViewer 选择该模型的 <code>dynModel</code> 导出模型／GameRes，并完成纹理导出。</p>
+        <p class="hint"><b>两种运行时包都要检查：</b><code>&lt;ID&gt;.grp</code> 是模型／骨架／碰撞；<code>&lt;ID&gt;.dxp.bin</code> 是独立编译的 GPU 贴图包。是否能在游戏里看到贴图以你自己的 dxp 为准，不应依赖别的同源模型。</p>
+        <div class="buttonrow"><button id="launchViewerBtn" class="btn ghost">打开 AssetViewer</button><button id="checkDeployBtn" class="btn ghost" disabled>检查 .grp 与 .dxp.bin</button></div>
+        <div class="postexportroot">
+          <b>导出完成后：写入／更新根配置</b>
+          <p class="hint">根配置本来不需要等 <code>.grp</code>；如果你希望按“先生成模型包、最后绑定根配置”的顺序操作，可在导出成功后点这里。它会使用第 03 步当前编辑框文本和第 06 步模型 ID；若已经应用过飞控，请确认编辑框仍含 <code>@override:fmFile</code> 行。</p>
+          <button id="postExportRootBtn" class="btn ghost">导出后保存／更新根配置到游戏</button>
+          <div id="postExportRootStatus" class="hint">尚未在导出后保存。也可随时回第 03 步保存。</div>
+        </div>
+        <div id="assetStatus" class="hint">尚未检查 AssetViewer 导出状态。</div>
+        <pre id="assetLog" class="console"></pre>
+      </section>
+
+
+      <section class="card preflightcard" id="preflightCard">
+        <div class="cardtitle"><span>10</span> 发布前自动检查</div>
+        <p class="hint">进入本页即自动运行、只读检查，不会创建或修改任何文件。逐项核对根配置、CDK 四档 DAG、碰撞 DM、运行时 <code>.grp</code>／<code>.dxp.bin</code>、可用模板以及任务输入。失败项应回对应步骤修复；提示项按需处理。</p>
+        <div class="buttonrow"><button id="preflightRunBtn" class="btn primary">重新运行自动检查</button></div>
+        <div id="preflightSummary" class="hint">尚未运行检查。</div>
+        <div id="preflightChecks" class="checklist" aria-live="polite"></div>
+        <p class="hint">本检查在浏览器本机向 <code>127.0.0.1</code> 后端查询文件是否存在及 DM 哈希；不会上传游戏文件，也不会自动修复。若你通过 ZIP 新解压且没有 <code>exports</code>，构建记录提示不影响已导出的可运行成品。</p>
+      </section>
+
+      <section class="card missioncard" id="missionCard">
+        <div class="cardtitle"><span>11</span> 创建离线试飞任务</div>
+        <p class="hint"><b>内置任务模板：</b>默认试射场在玩家约 2000 m 空中出生后立即开始：附近有 6 架可试射靶机，8 架敌机位于约 60 km 外的分层空域（7500–11000 m），会主动搜索并攻击玩家。模板是待实机持续验证的独立单文件，不读取外部任务 imports。<b style="color:#ffd166">可先尝试 DX11；但 DX11 下也记录过与旧任务同故障地址的闪退，重进一次成功不能当作稳定证明。</b>生成任务时只替换玩家机型、挂载、任务名和出生设置，不修改内置模板。</p>
+        <div class="searchrow"><select id="missionTemplate" disabled><option>连接游戏后加载本机模板…</option></select><button id="refreshMissions" class="btn small">刷新模板</button></div>
+        <div id="missionTemplateInfo" class="hint">尚未读取模板列表（内置模板无需连接游戏即可发现）。</div>
+        <label class="rowline">任务文件名 ID <input id="missionName" placeholder="留空则用 <上方模型ID>_test_flight" maxlength="64" autocomplete="off"></label>
+        <label class="rowline">任务显示名 <input id="missionDisplayName" placeholder="留空自动生成" maxlength="120" autocomplete="off"></label>
+        <label class="rowline">玩家机型 ID <input id="missionModelId" list="modelIdOptions" placeholder="默认沿用「04」的输出模型 ID" maxlength="64" autocomplete="off"></label>
+        <label class="rowline">玩家武器预设 <select id="missionWeapon" disabled><option value="">读取飞机后选择有效预设…</option></select></label>
+        <label class="checkline"><input id="missionAirSpawn" type="checkbox" checked> 空中出生 <code>is_airfield_spawn=no</code>（推荐；地面出生可能卡地形）</label>
+        <label class="checkline"><input id="missionOverwrite" type="checkbox"> 若目标文件已存在，先备份再覆盖（不会覆盖模板本身）</label>
+        <button id="createMissionBtn" class="btn primary big">用所选本机模板生成新试飞任务</button>
+        <div id="missionStatus" class="hint"></div>
+        <pre id="missionLog" class="console"></pre>
+        <div class="releasebox directreleasebox">
+          <b>直接导出试飞任务 ZIP（不需要先在游戏里生成关卡）</b>
+          <p class="hint"><b>直接导出：</b>使用上方当前选中的模板、任务名／显示名、玩家机型、武器和出生方式，在内存中生成任务并连同运行时模型、根配置及模板 imports 打包为 ZIP。<b>不会在游戏 UserMissions 中写入或遗留这个试飞任务</b>；把下载的 ZIP 解压到目标游戏后才会出现关卡。ZIP 仍会检查必要的运行时模型和根配置是否存在。</p>
+          <button id="directExportBtn" class="btn primary">直接导出任务 ZIP（不写入游戏任务目录）</button>
+          <div id="directReleaseStatus" class="hint">填写好模板与任务字段后即可直接导出，无需先点上方生成任务。</div>
+          <div id="directReleaseLinks" class="links"></div>
+        </div>
+        <p class="hint">工具只改新文件中的任务名、显示名、说明、出生方式、玩家单位 <code>unit_class</code> 和 <code>weapons</code>；地形、导入、AI、天气等保持模板。生成后重启游戏，在「用户任务 / User Missions」选择对应显示名。<b>还需存在</b> <code>content\pkg_local\gameData\flightModels\&lt;机型ID&gt;.blk</code> 与可用的 .grp，否则任务不能完成加载；缺少时这里会警告。</p>
+      </section>
+
+
+    </aside>
+
+    <section class="viewport">
+      <canvas id="scene"></canvas>
+      <div class="overlay topleft"><span class="statusdot" id="glStatus"></span><span id="viewStatus">空白编辑器已就绪 · 等待连接或导入模型</span></div>
+      <div class="overlay top right" id="selectedInfo">未选中节点</div>
+      <div class="axislegend"><b>正方向</b><span class="ax"><i class="axis x"></i>红 +X 前</span><span class="ax"><i class="axis y"></i>绿 +Y 左</span><span class="ax"><i class="axis z"></i>蓝 +Z 上</span><small>旋转/平移输入均按此坐标系</small></div>
+      <div class="overlay bottom"><b>左键拖球：移动节点</b><span>空白拖动：旋转</span><span>滚轮：缩放</span><span>右键拖动：平移</span></div>
+      <div id="loading" class="loading"><div class="spinner"></div><b>正在载入模型…</b></div>
+      <div id="dropzone" class="dropzone">松开以导入 GLB</div>
+    </section>
+  </main>
+  <footer>WT Aircraft Editor · 开源 MIT · Three.js r170 MIT · 本地离线单机工具 · 模型与游戏资产不随包分发</footer>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

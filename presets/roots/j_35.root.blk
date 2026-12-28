@@ -1,0 +1,5 @@
+// Preconfigured WT Aircraft Editor inheritance wrapper for J35.
+// Requires the user's installed game to contain the stock j_35 root and resources.
+// Replace the target placeholder with a unique custom model ID before saving.
+include "j_35.blk"
+"@override:model":t = "{{TARGET_MODEL_ID}}"

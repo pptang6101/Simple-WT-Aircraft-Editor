@@ -1,0 +1,14 @@
+{
+  "format": "wt-editor-mission-assets-v1",
+  "note": "Self-contained offline mission authored for this project. All mission units, squads and the init-only AI hook live in the single BLK file; no external mission imports or bundled dependency fragments.",
+  "templates": [
+    {
+      "file": "default_range.blk",
+      "title": "默认试射场 · 60 km 敌机",
+      "role": "standalone single-file default offline range with active enemy aircraft",
+      "sha256": "4706ed475c5befcda4085dbd445615d30b59762bd745ea3dfc357bed37b515cc",
+      "bytes": 22681
+    }
+  ],
+  "dependencies": []
+}

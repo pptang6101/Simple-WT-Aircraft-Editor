@@ -1,0 +1,5 @@
+// Preconfigured WT Aircraft Editor inheritance wrapper for F-15EX.
+// Requires the user's installed game to contain the stock f_15ex root and resources.
+// Replace the target placeholder with a unique custom model ID before saving.
+include "f_15ex.blk"
+"@override:model":t = "{{TARGET_MODEL_ID}}"

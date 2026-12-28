@@ -1,0 +1,978 @@
+// WT Aircraft Editor — independent standalone range template
+// All gameplay objects used here are defined in this file. No external mission imports.
+selected_tag:t=""
+bin_dump_file:t=""
+
+mission_settings{
+  player{
+    army:i=1
+    wing:t="armada_01"
+  }
+
+  player_teamB{
+    army:i=2
+  }
+
+  mission{
+    level:t="levels/air_equatorial_island.bin"
+    type:t="singleMission"
+    environment:t="Day"
+    weather:t="good"
+    windDirection:p3=1, 0, 0
+    air_spawn_point:i=0
+    target_rank_index:i=1
+    is_airfield_spawn:b=no
+    is_ship_spawn:b=no
+    availableSpawnPoints:t="0; 1; 2; 3; 4; 5; 6; 7; 8"
+    aircraft_ship_name:t=""
+    pressure:r=760
+    temperature:r=15
+    altitude:r=145
+    name:t="wt_editor_default_range"
+    locName:t="默认试射场 · 60 km 敌机"
+    locDesc:t="独立编写的默认离线试射关卡：玩家在约2000米空中出生；附近有6架可试射的靶机，8架敌机位于约60公里外的分层空域，会主动搜索并攻击玩家。单文件自包含，不使用任何外部任务导入。可先尝试DX11，但它不能保证不闪退；首次运行已发生与旧任务同签名的偶发崩溃。"
+    restoreType:t="manual"
+    optionalTakeOff:b=no
+  }
+
+  atmosphere{
+    pressure:r=760
+    temperature:r=15
+  }
+
+  spectator_points{}
+  briefing{
+    place_loc:t=""
+    date_loc:t=""
+    objective_loc:t=""
+    music:t="action_01"
+  }
+}
+
+imports{}
+
+triggers{
+  isCategory:b=yes
+  is_enabled:b=yes
+
+  cdk_range_ai_init{
+    is_enabled:b=yes
+    comments:t="Startup AI setup: arm the active aircraft via native unitSetProperties and assign the player's armada as target."
+    props{
+      actionsType:t="PERFORM_ONE_BY_ONE"
+      conditionsType:t="ALL"
+      enableAfterComplete:b=no
+    }
+    events{
+      initMission{}
+    }
+    conditions{}
+    actions{
+      unitSetProperties{
+        object:t="cdk_range_enemy_f_15ex"
+        object:t="cdk_range_enemy_j_35"
+        object:t="cdk_range_enemy_f_35a"
+        object:t="cdk_range_enemy_rafale_c_f3"
+        object:t="cdk_range_enemy_typhoon_aesa"
+        object:t="cdk_range_enemy_su_35s"
+        object:t="cdk_range_enemy_su_30sm2"
+        object:t="cdk_range_enemy_j_16"
+        attack_type:t="fire_at_will_air"
+        targetAir:b=yes
+        cannotShoot:b=no
+        useSearchRadar:b=yes
+        aiEnabled:b=yes
+        isImmortal:b=no
+      }
+      unitAttackTarget{
+        object:t="cdk_range_enemy_f_15ex"
+        attack_type:t="attack_target"
+        target:t="armada_01"
+        playerAttracted:b=no
+        trackingTime:r=3
+      }
+
+      unitAttackTarget{
+        object:t="cdk_range_enemy_j_35"
+        attack_type:t="attack_target"
+        target:t="armada_01"
+        playerAttracted:b=no
+        trackingTime:r=3
+      }
+
+      unitAttackTarget{
+        object:t="cdk_range_enemy_f_35a"
+        attack_type:t="attack_target"
+        target:t="armada_01"
+        playerAttracted:b=no
+        trackingTime:r=3
+      }
+
+      unitAttackTarget{
+        object:t="cdk_range_enemy_rafale_c_f3"
+        attack_type:t="attack_target"
+        target:t="armada_01"
+        playerAttracted:b=no
+        trackingTime:r=3
+      }
+
+      unitAttackTarget{
+        object:t="cdk_range_enemy_typhoon_aesa"
+        attack_type:t="attack_target"
+        target:t="armada_01"
+        playerAttracted:b=no
+        trackingTime:r=3
+      }
+
+      unitAttackTarget{
+        object:t="cdk_range_enemy_su_35s"
+        attack_type:t="attack_target"
+        target:t="armada_01"
+        playerAttracted:b=no
+        trackingTime:r=3
+      }
+
+      unitAttackTarget{
+        object:t="cdk_range_enemy_su_30sm2"
+        attack_type:t="attack_target"
+        target:t="armada_01"
+        playerAttracted:b=no
+        trackingTime:r=3
+      }
+
+      unitAttackTarget{
+        object:t="cdk_range_enemy_j_16"
+        attack_type:t="attack_target"
+        target:t="armada_01"
+        playerAttracted:b=no
+        trackingTime:r=3
+      }
+    }
+    else_actions{}
+  }
+}
+
+mission_objectives{
+  isCategory:b=yes
+  is_enabled:b=yes
+}
+
+variables{}
+dialogs{}
+airfields{}
+effects{}
+
+units{
+  armada{
+    name:t="armada_01"
+    tm:m=[[1, 0, -0.00142571] [0, 1, 0] [0.00142571, 0, 1] [-3866.500, 2000.000, -27570.700]]
+    unit_class:t="f_15ex"
+    closed_waypoints:b=no
+    isShipSpline:b=no
+    shipTurnRadius:r=100
+    weapons:t="f_15ex_default"
+    bullets0:t=""
+    bullets1:t=""
+    bullets2:t=""
+    bullets3:t=""
+    bulletsCount0:i=0
+    bulletsCount1:i=0
+    bulletsCount2:i=0
+    bulletsCount3:i=0
+    modification:t=""
+    crewSkillK:r=0
+    applyAllMods:b=yes
+
+    props{
+      army:i=1
+      free_distance:r=70
+      floating_distance:r=50
+      minimum_distance_to_earth:r=20
+      altLimit:r=6000
+      attack_type:t="fire_at_will"
+      skill:i=4
+      count:i=1
+      skin:t=""
+
+      plane{
+        wing_formation:t="Diamond"
+        row_distances:r=1.5
+        col_distances:r=1.5
+        super_formation:t="Diamond"
+        super_row_distances:r=1.5
+        super_col_distances:r=1.5
+        ai_skill:t="NORMAL"
+        task:t="FLY_WAYPOINT"
+      }
+    }
+
+    way{}
+  }
+
+  armada{
+    name:t="cdk_range_enemy_f_15ex"
+    tm:m=[[0.573576, 0, 0.819152] [0, 1, 0] [-0.819152, 0, 0.573576] [-42549.483, 7500.000, -73436.012]]
+    unit_class:t="f_15ex"
+    objLayer:i=1
+    closed_waypoints:b=no
+    isShipSpline:b=no
+    shipTurnRadius:r=100
+    weapons:t="f_15ex_aim_120d"
+    bullets0:t=""
+    bullets1:t=""
+    bullets2:t=""
+    bullets3:t=""
+    bulletsCount0:i=0
+    bulletsCount1:i=0
+    bulletsCount2:i=0
+    bulletsCount3:i=0
+    crewSkillK:r=1
+    applyAllMods:b=yes
+
+    props{
+      army:i=2
+      count:i=1
+      free_distance:r=70
+      floating_distance:r=50
+      minimum_distance_to_earth:r=200
+      altLimit:r=12000
+      attack_type:t="fire_at_will"
+      targetAir:b=yes
+      cannotShoot:b=no
+      aiEnabled:b=yes
+      isImmortal:b=no
+      skill:i=4
+      use_search_radar:b=yes
+
+      plane{
+        wing_formation:t="Diamond"
+        row_distances:r=3
+        col_distances:r=3
+        super_formation:t="Diamond"
+        super_row_distances:r=1.5
+        super_col_distances:r=1.5
+        ai_skill:t="NORMAL"
+        task:t="FLY_WAYPOINT"
+      }
+    }
+    way{}
+  }
+
+  armada{
+    name:t="cdk_range_enemy_j_35"
+    tm:m=[[0.573576, 0, 0.819152] [0, 1, 0] [-0.819152, 0, 0.573576] [-42549.483, 8000.000, -73436.012]]
+    unit_class:t="j_35"
+    objLayer:i=1
+    closed_waypoints:b=no
+    isShipSpline:b=no
+    shipTurnRadius:r=100
+    weapons:t="j_35_pl12a"
+    bullets0:t=""
+    bullets1:t=""
+    bullets2:t=""
+    bullets3:t=""
+    bulletsCount0:i=0
+    bulletsCount1:i=0
+    bulletsCount2:i=0
+    bulletsCount3:i=0
+    crewSkillK:r=1
+    applyAllMods:b=yes
+
+    props{
+      army:i=2
+      count:i=1
+      free_distance:r=70
+      floating_distance:r=50
+      minimum_distance_to_earth:r=200
+      altLimit:r=12000
+      attack_type:t="fire_at_will"
+      targetAir:b=yes
+      cannotShoot:b=no
+      aiEnabled:b=yes
+      isImmortal:b=no
+      skill:i=4
+      use_search_radar:b=yes
+
+      plane{
+        wing_formation:t="Diamond"
+        row_distances:r=3
+        col_distances:r=3
+        super_formation:t="Diamond"
+        super_row_distances:r=1.5
+        super_col_distances:r=1.5
+        ai_skill:t="NORMAL"
+        task:t="FLY_WAYPOINT"
+      }
+    }
+    way{}
+  }
+
+  armada{
+    name:t="cdk_range_enemy_f_35a"
+    tm:m=[[0.573576, 0, 0.819152] [0, 1, 0] [-0.819152, 0, 0.573576] [-42549.483, 8500.000, -73436.012]]
+    unit_class:t="f_35a"
+    objLayer:i=1
+    closed_waypoints:b=no
+    isShipSpline:b=no
+    shipTurnRadius:r=100
+    weapons:t="f_35a_aim_120d"
+    bullets0:t=""
+    bullets1:t=""
+    bullets2:t=""
+    bullets3:t=""
+    bulletsCount0:i=0
+    bulletsCount1:i=0
+    bulletsCount2:i=0
+    bulletsCount3:i=0
+    crewSkillK:r=1
+    applyAllMods:b=yes
+
+    props{
+      army:i=2
+      count:i=1
+      free_distance:r=70
+      floating_distance:r=50
+      minimum_distance_to_earth:r=200
+      altLimit:r=12000
+      attack_type:t="fire_at_will"
+      targetAir:b=yes
+      cannotShoot:b=no
+      aiEnabled:b=yes
+      isImmortal:b=no
+      skill:i=4
+      use_search_radar:b=yes
+
+      plane{
+        wing_formation:t="Diamond"
+        row_distances:r=3
+        col_distances:r=3
+        super_formation:t="Diamond"
+        super_row_distances:r=1.5
+        super_col_distances:r=1.5
+        ai_skill:t="NORMAL"
+        task:t="FLY_WAYPOINT"
+      }
+    }
+    way{}
+  }
+
+  armada{
+    name:t="cdk_range_enemy_rafale_c_f3"
+    tm:m=[[0.573576, 0, 0.819152] [0, 1, 0] [-0.819152, 0, 0.573576] [-42549.483, 9000.000, -73436.012]]
+    unit_class:t="rafale_c_f3"
+    objLayer:i=1
+    closed_waypoints:b=no
+    isShipSpline:b=no
+    shipTurnRadius:r=100
+    weapons:t="rafale_c_f3_mica_em"
+    bullets0:t=""
+    bullets1:t=""
+    bullets2:t=""
+    bullets3:t=""
+    bulletsCount0:i=0
+    bulletsCount1:i=0
+    bulletsCount2:i=0
+    bulletsCount3:i=0
+    crewSkillK:r=1
+    applyAllMods:b=yes
+
+    props{
+      army:i=2
+      count:i=1
+      free_distance:r=70
+      floating_distance:r=50
+      minimum_distance_to_earth:r=200
+      altLimit:r=12000
+      attack_type:t="fire_at_will"
+      targetAir:b=yes
+      cannotShoot:b=no
+      aiEnabled:b=yes
+      isImmortal:b=no
+      skill:i=4
+      use_search_radar:b=yes
+
+      plane{
+        wing_formation:t="Diamond"
+        row_distances:r=3
+        col_distances:r=3
+        super_formation:t="Diamond"
+        super_row_distances:r=1.5
+        super_col_distances:r=1.5
+        ai_skill:t="NORMAL"
+        task:t="FLY_WAYPOINT"
+      }
+    }
+    way{}
+  }
+
+  armada{
+    name:t="cdk_range_enemy_typhoon_aesa"
+    tm:m=[[0.573576, 0, 0.819152] [0, 1, 0] [-0.819152, 0, 0.573576] [-42549.483, 9500.000, -73436.012]]
+    unit_class:t="ef_2000_typhoon_aesa"
+    objLayer:i=1
+    closed_waypoints:b=no
+    isShipSpline:b=no
+    shipTurnRadius:r=100
+    weapons:t="ef_2000_aesa_aim_120c"
+    bullets0:t=""
+    bullets1:t=""
+    bullets2:t=""
+    bullets3:t=""
+    bulletsCount0:i=0
+    bulletsCount1:i=0
+    bulletsCount2:i=0
+    bulletsCount3:i=0
+    crewSkillK:r=1
+    applyAllMods:b=yes
+
+    props{
+      army:i=2
+      count:i=1
+      free_distance:r=70
+      floating_distance:r=50
+      minimum_distance_to_earth:r=200
+      altLimit:r=12000
+      attack_type:t="fire_at_will"
+      targetAir:b=yes
+      cannotShoot:b=no
+      aiEnabled:b=yes
+      isImmortal:b=no
+      skill:i=4
+      use_search_radar:b=yes
+
+      plane{
+        wing_formation:t="Diamond"
+        row_distances:r=3
+        col_distances:r=3
+        super_formation:t="Diamond"
+        super_row_distances:r=1.5
+        super_col_distances:r=1.5
+        ai_skill:t="NORMAL"
+        task:t="FLY_WAYPOINT"
+      }
+    }
+    way{}
+  }
+
+  armada{
+    name:t="cdk_range_enemy_su_35s"
+    tm:m=[[0.573576, 0, 0.819152] [0, 1, 0] [-0.819152, 0, 0.573576] [-42549.483, 10000.000, -73436.012]]
+    unit_class:t="su_35s"
+    objLayer:i=1
+    closed_waypoints:b=no
+    isShipSpline:b=no
+    shipTurnRadius:r=100
+    weapons:t="su_35s_r77"
+    bullets0:t=""
+    bullets1:t=""
+    bullets2:t=""
+    bullets3:t=""
+    bulletsCount0:i=0
+    bulletsCount1:i=0
+    bulletsCount2:i=0
+    bulletsCount3:i=0
+    crewSkillK:r=1
+    applyAllMods:b=yes
+
+    props{
+      army:i=2
+      count:i=1
+      free_distance:r=70
+      floating_distance:r=50
+      minimum_distance_to_earth:r=200
+      altLimit:r=12000
+      attack_type:t="fire_at_will"
+      targetAir:b=yes
+      cannotShoot:b=no
+      aiEnabled:b=yes
+      isImmortal:b=no
+      skill:i=4
+      use_search_radar:b=yes
+
+      plane{
+        wing_formation:t="Diamond"
+        row_distances:r=3
+        col_distances:r=3
+        super_formation:t="Diamond"
+        super_row_distances:r=1.5
+        super_col_distances:r=1.5
+        ai_skill:t="NORMAL"
+        task:t="FLY_WAYPOINT"
+      }
+    }
+    way{}
+  }
+
+  armada{
+    name:t="cdk_range_enemy_su_30sm2"
+    tm:m=[[0.573576, 0, 0.819152] [0, 1, 0] [-0.819152, 0, 0.573576] [-42549.483, 10500.000, -73436.012]]
+    unit_class:t="su_30sm2"
+    objLayer:i=1
+    closed_waypoints:b=no
+    isShipSpline:b=no
+    shipTurnRadius:r=100
+    weapons:t="su_30sm2_r77"
+    bullets0:t=""
+    bullets1:t=""
+    bullets2:t=""
+    bullets3:t=""
+    bulletsCount0:i=0
+    bulletsCount1:i=0
+    bulletsCount2:i=0
+    bulletsCount3:i=0
+    crewSkillK:r=1
+    applyAllMods:b=yes
+
+    props{
+      army:i=2
+      count:i=1
+      free_distance:r=70
+      floating_distance:r=50
+      minimum_distance_to_earth:r=200
+      altLimit:r=12000
+      attack_type:t="fire_at_will"
+      targetAir:b=yes
+      cannotShoot:b=no
+      aiEnabled:b=yes
+      isImmortal:b=no
+      skill:i=4
+      use_search_radar:b=yes
+
+      plane{
+        wing_formation:t="Diamond"
+        row_distances:r=3
+        col_distances:r=3
+        super_formation:t="Diamond"
+        super_row_distances:r=1.5
+        super_col_distances:r=1.5
+        ai_skill:t="NORMAL"
+        task:t="FLY_WAYPOINT"
+      }
+    }
+    way{}
+  }
+
+  armada{
+    name:t="cdk_range_enemy_j_16"
+    tm:m=[[0.573576, 0, 0.819152] [0, 1, 0] [-0.819152, 0, 0.573576] [-42549.483, 11000.000, -73436.012]]
+    unit_class:t="j_16"
+    objLayer:i=1
+    closed_waypoints:b=no
+    isShipSpline:b=no
+    shipTurnRadius:r=100
+    weapons:t="j_16_pl12a"
+    bullets0:t=""
+    bullets1:t=""
+    bullets2:t=""
+    bullets3:t=""
+    bulletsCount0:i=0
+    bulletsCount1:i=0
+    bulletsCount2:i=0
+    bulletsCount3:i=0
+    crewSkillK:r=1
+    applyAllMods:b=yes
+
+    props{
+      army:i=2
+      count:i=1
+      free_distance:r=70
+      floating_distance:r=50
+      minimum_distance_to_earth:r=200
+      altLimit:r=12000
+      attack_type:t="fire_at_will"
+      targetAir:b=yes
+      cannotShoot:b=no
+      aiEnabled:b=yes
+      isImmortal:b=no
+      skill:i=4
+      use_search_radar:b=yes
+
+      plane{
+        wing_formation:t="Diamond"
+        row_distances:r=3
+        col_distances:r=3
+        super_formation:t="Diamond"
+        super_row_distances:r=1.5
+        super_col_distances:r=1.5
+        ai_skill:t="NORMAL"
+        task:t="FLY_WAYPOINT"
+      }
+    }
+    way{}
+  }
+
+  armada{
+    name:t="cdk_range_target_drone_01"
+    tm:m=[[-0.965926, 0, -0.258819] [0, 1, 0] [0.258819, 0, -0.965926] [-968.723, 2039.261, -26794.243]]
+    unit_class:t="mig-15bis_ns23"
+    objLayer:i=1
+    closed_waypoints:b=no
+    isShipSpline:b=no
+    shipTurnRadius:r=100
+    weapons:t=""
+    bullets0:t=""
+    bullets1:t=""
+    bullets2:t=""
+    bullets3:t=""
+    bulletsCount0:i=0
+    bulletsCount1:i=0
+    bulletsCount2:i=0
+    bulletsCount3:i=0
+    crewSkillK:r=0
+    applyAllMods:b=no
+
+    props{
+      army:i=2
+      count:i=1
+      free_distance:r=70
+      floating_distance:r=50
+      minimum_distance_to_earth:r=150
+      altLimit:r=5000
+      attack_type:t="hold_fire"
+      skill:i=0
+      use_search_radar:b=no
+
+      plane{
+        wing_formation:t="Diamond"
+        row_distances:r=3
+        col_distances:r=3
+        super_formation:t="Diamond"
+        super_row_distances:r=1.5
+        super_col_distances:r=1.5
+        ai_skill:t="ROOKIE"
+        task:t="WAIT"
+      }
+    }
+    way{}
+  }
+
+  armada{
+    name:t="cdk_range_target_drone_02"
+    tm:m=[[-0.258819, 0, -0.965926] [0, 1, 0] [0.965926, 0, -0.258819] [-3090.043, 2600.000, -24672.923]]
+    unit_class:t="mig-15bis_ns23"
+    objLayer:i=1
+    closed_waypoints:b=no
+    isShipSpline:b=no
+    shipTurnRadius:r=100
+    weapons:t=""
+    bullets0:t=""
+    bullets1:t=""
+    bullets2:t=""
+    bullets3:t=""
+    bulletsCount0:i=0
+    bulletsCount1:i=0
+    bulletsCount2:i=0
+    bulletsCount3:i=0
+    crewSkillK:r=0
+    applyAllMods:b=no
+
+    props{
+      army:i=2
+      count:i=1
+      free_distance:r=70
+      floating_distance:r=50
+      minimum_distance_to_earth:r=150
+      altLimit:r=5000
+      attack_type:t="hold_fire"
+      skill:i=0
+      use_search_radar:b=no
+
+      plane{
+        wing_formation:t="Diamond"
+        row_distances:r=3
+        col_distances:r=3
+        super_formation:t="Diamond"
+        super_row_distances:r=1.5
+        super_col_distances:r=1.5
+        ai_skill:t="ROOKIE"
+        task:t="WAIT"
+      }
+    }
+    way{}
+  }
+
+  armada{
+    name:t="cdk_range_target_drone_03"
+    tm:m=[[0.707107, 0, -0.707107] [0, 1, 0] [0.707107, 0, 0.707107] [-5987.820, 3000.000, -25449.380]]
+    unit_class:t="mig-15bis_ns23"
+    objLayer:i=1
+    closed_waypoints:b=no
+    isShipSpline:b=no
+    shipTurnRadius:r=100
+    weapons:t=""
+    bullets0:t=""
+    bullets1:t=""
+    bullets2:t=""
+    bullets3:t=""
+    bulletsCount0:i=0
+    bulletsCount1:i=0
+    bulletsCount2:i=0
+    bulletsCount3:i=0
+    crewSkillK:r=0
+    applyAllMods:b=no
+
+    props{
+      army:i=2
+      count:i=1
+      free_distance:r=70
+      floating_distance:r=50
+      minimum_distance_to_earth:r=150
+      altLimit:r=5000
+      attack_type:t="hold_fire"
+      skill:i=0
+      use_search_radar:b=no
+
+      plane{
+        wing_formation:t="Diamond"
+        row_distances:r=3
+        col_distances:r=3
+        super_formation:t="Diamond"
+        super_row_distances:r=1.5
+        super_col_distances:r=1.5
+        ai_skill:t="ROOKIE"
+        task:t="WAIT"
+      }
+    }
+    way{}
+  }
+
+  armada{
+    name:t="cdk_range_target_drone_04"
+    tm:m=[[0.965926, 0, 0.258819] [0, 1, 0] [-0.258819, 0, 0.965926] [-6764.278, 2450.000, -28347.157]]
+    unit_class:t="mig-15bis_ns23"
+    objLayer:i=1
+    closed_waypoints:b=no
+    isShipSpline:b=no
+    shipTurnRadius:r=100
+    weapons:t=""
+    bullets0:t=""
+    bullets1:t=""
+    bullets2:t=""
+    bullets3:t=""
+    bulletsCount0:i=0
+    bulletsCount1:i=0
+    bulletsCount2:i=0
+    bulletsCount3:i=0
+    crewSkillK:r=0
+    applyAllMods:b=no
+
+    props{
+      army:i=2
+      count:i=1
+      free_distance:r=70
+      floating_distance:r=50
+      minimum_distance_to_earth:r=150
+      altLimit:r=5000
+      attack_type:t="hold_fire"
+      skill:i=0
+      use_search_radar:b=no
+
+      plane{
+        wing_formation:t="Diamond"
+        row_distances:r=3
+        col_distances:r=3
+        super_formation:t="Diamond"
+        super_row_distances:r=1.5
+        super_col_distances:r=1.5
+        ai_skill:t="ROOKIE"
+        task:t="WAIT"
+      }
+    }
+    way{}
+  }
+
+  armada{
+    name:t="cdk_range_target_drone_05"
+    tm:m=[[0.258819, 0, 0.965926] [0, 1, 0] [-0.965926, 0, 0.258819] [-4642.957, 2850.000, -30468.478]]
+    unit_class:t="mig-15bis_ns23"
+    objLayer:i=1
+    closed_waypoints:b=no
+    isShipSpline:b=no
+    shipTurnRadius:r=100
+    weapons:t=""
+    bullets0:t=""
+    bullets1:t=""
+    bullets2:t=""
+    bullets3:t=""
+    bulletsCount0:i=0
+    bulletsCount1:i=0
+    bulletsCount2:i=0
+    bulletsCount3:i=0
+    crewSkillK:r=0
+    applyAllMods:b=no
+
+    props{
+      army:i=2
+      count:i=1
+      free_distance:r=70
+      floating_distance:r=50
+      minimum_distance_to_earth:r=150
+      altLimit:r=5000
+      attack_type:t="hold_fire"
+      skill:i=0
+      use_search_radar:b=no
+
+      plane{
+        wing_formation:t="Diamond"
+        row_distances:r=3
+        col_distances:r=3
+        super_formation:t="Diamond"
+        super_row_distances:r=1.5
+        super_col_distances:r=1.5
+        ai_skill:t="ROOKIE"
+        task:t="WAIT"
+      }
+    }
+    way{}
+  }
+
+  armada{
+    name:t="cdk_range_target_drone_06"
+    tm:m=[[-0.707107, 0, 0.707107] [0, 1, 0] [-0.707107, 0, -0.707107] [-1745.180, 2650.000, -29692.021]]
+    unit_class:t="mig-15bis_ns23"
+    objLayer:i=1
+    closed_waypoints:b=no
+    isShipSpline:b=no
+    shipTurnRadius:r=100
+    weapons:t=""
+    bullets0:t=""
+    bullets1:t=""
+    bullets2:t=""
+    bullets3:t=""
+    bulletsCount0:i=0
+    bulletsCount1:i=0
+    bulletsCount2:i=0
+    bulletsCount3:i=0
+    crewSkillK:r=0
+    applyAllMods:b=no
+
+    props{
+      army:i=2
+      count:i=1
+      free_distance:r=70
+      floating_distance:r=50
+      minimum_distance_to_earth:r=150
+      altLimit:r=5000
+      attack_type:t="hold_fire"
+      skill:i=0
+      use_search_radar:b=no
+
+      plane{
+        wing_formation:t="Diamond"
+        row_distances:r=3
+        col_distances:r=3
+        super_formation:t="Diamond"
+        super_row_distances:r=1.5
+        super_col_distances:r=1.5
+        ai_skill:t="ROOKIE"
+        task:t="WAIT"
+      }
+    }
+    way{}
+  }
+
+  squad{
+    name:t="cdk_range_enemy_f_15ex_squad"
+    tm:m=[[1, 0, 0] [0, 1, 0] [0, 0, 1] [-42549.483, 2000.000, -73436.012]]
+    props{
+      squad_members:t="cdk_range_enemy_f_15ex"
+      object_marking:i=0
+    }
+  }
+
+  squad{
+    name:t="cdk_range_enemy_j_35_squad"
+    tm:m=[[1, 0, 0] [0, 1, 0] [0, 0, 1] [-42549.483, 2000.000, -73436.012]]
+    props{
+      squad_members:t="cdk_range_enemy_j_35"
+      object_marking:i=0
+    }
+  }
+
+  squad{
+    name:t="cdk_range_enemy_f_35a_squad"
+    tm:m=[[1, 0, 0] [0, 1, 0] [0, 0, 1] [-42549.483, 2000.000, -73436.012]]
+    props{
+      squad_members:t="cdk_range_enemy_f_35a"
+      object_marking:i=0
+    }
+  }
+
+  squad{
+    name:t="cdk_range_enemy_rafale_c_f3_squad"
+    tm:m=[[1, 0, 0] [0, 1, 0] [0, 0, 1] [-42549.483, 2000.000, -73436.012]]
+    props{
+      squad_members:t="cdk_range_enemy_rafale_c_f3"
+      object_marking:i=0
+    }
+  }
+
+  squad{
+    name:t="cdk_range_enemy_typhoon_aesa_squad"
+    tm:m=[[1, 0, 0] [0, 1, 0] [0, 0, 1] [-42549.483, 2000.000, -73436.012]]
+    props{
+      squad_members:t="cdk_range_enemy_typhoon_aesa"
+      object_marking:i=0
+    }
+  }
+
+  squad{
+    name:t="cdk_range_enemy_su_35s_squad"
+    tm:m=[[1, 0, 0] [0, 1, 0] [0, 0, 1] [-42549.483, 2000.000, -73436.012]]
+    props{
+      squad_members:t="cdk_range_enemy_su_35s"
+      object_marking:i=0
+    }
+  }
+
+  squad{
+    name:t="cdk_range_enemy_su_30sm2_squad"
+    tm:m=[[1, 0, 0] [0, 1, 0] [0, 0, 1] [-42549.483, 2000.000, -73436.012]]
+    props{
+      squad_members:t="cdk_range_enemy_su_30sm2"
+      object_marking:i=0
+    }
+  }
+
+  squad{
+    name:t="cdk_range_enemy_j_16_squad"
+    tm:m=[[1, 0, 0] [0, 1, 0] [0, 0, 1] [-42549.483, 2000.000, -73436.012]]
+    props{
+      squad_members:t="cdk_range_enemy_j_16"
+      object_marking:i=0
+    }
+  }
+
+  squad{
+    name:t="cdk_range_enemy_master_squad"
+    tm:m=[[1, 0, 0] [0, 1, 0] [0, 0, 1] [-42549.483, 2000.000, -73436.012]]
+    props{
+      squad_members:t="cdk_range_enemy_f_15ex_squad"
+      squad_members:t="cdk_range_enemy_j_35_squad"
+      squad_members:t="cdk_range_enemy_f_35a_squad"
+      squad_members:t="cdk_range_enemy_rafale_c_f3_squad"
+      squad_members:t="cdk_range_enemy_typhoon_aesa_squad"
+      squad_members:t="cdk_range_enemy_su_35s_squad"
+      squad_members:t="cdk_range_enemy_su_30sm2_squad"
+      squad_members:t="cdk_range_enemy_j_16_squad"
+      object_marking:i=0
+    }
+  }
+}
+
+areas{}
+objLayers{
+  layer{
+    enabled:b=yes
+  }
+  layer{
+    enabled:b=yes
+  }
+  layer{
+    enabled:b=yes
+  }
+  layer{
+    enabled:b=yes
+  }
+}
+wayPoints{}
